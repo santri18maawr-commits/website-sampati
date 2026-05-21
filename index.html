@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMPATI Core Enterprise Platform v5.5</title>
+    <!-- Tailwind CSS Enterprise Interface -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased">
+
+    <!-- GLOBAL NOTIFICATION BANNER -->
+    <div id="global-toast" class="fixed top-4 right-4 z-50 transform translate-x-full transition-transform duration-300"></div>
+
+    <!-- APP HEADER -->
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-teal-500/10 rounded-xl border border-teal-500/30 text-teal-400 font-bold text-xl">♻️</div>
+                    <div>
+                        <h1 class="text-xl font-black tracking-tight bg-gradient-to-r from-teal-400 via-emerald-400 to-indigo-400 bg-clip-text text-transparent">SAMPATI PLATFORM v5.5</h1>
+                        <p class="text-[11px] text-slate-400 font-mono">Multi-Category Pricing Engine • Konversi Mutasi $1\text{ Poin} = \text{Rp100}$ • UU PDP Compliant</p>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div id="nfc-hardware-status" class="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800">
+                    NFC READER: READY (TAP WAJIB)
+                </div>
+                <div id="sync-status" class="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    SINKRONISASI: AKTIF
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CORE WORKSPACE -->
+    <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- SIDEBAR: REGISTRASI & PENGELOLAAN TOKEN KARTU (4 KOLOM) -->
+        <section class="lg:col-span-4 space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <div class="border-b border-slate-800 pb-3 mb-4">
+                    <h2 class="font-black text-sm text-slate-200 uppercase tracking-wider">📋 Registrasi Token E-KTP Baru</h2>
+                    <p class="text-[10px] text-slate-400 font-mono mt-0.5">Asosiasi UID Fisik Chip dengan Kontak Warga</p>
+                </div>
+                
+                <form id="reg-form" onsubmit="pendaftaranWarga(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">1. Scan / Input UID Chip KTP</label>
+                        <div class="relative">
+                            <input id="reg-uid" type="text" required placeholder="Contoh: 1A2B3C4D" class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-sm uppercase tracking-widest text-teal-400 focus:outline-none focus:border-teal-500 transition-all">
+                            <button type="button" onclick="pemicuScanNFC('reg-uid')" class="absolute right-2 top-2 px-2.5 py-1 bg-slate-800 text-[10px] font-mono font-bold text-slate-300 rounded-md border border-slate-700 hover:bg-slate-700">Scan NFC</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">2. Nomor HP / WhatsApp Warga</label>
+                        <input id="reg-kontak" type="tel" required placeholder="Contoh: 081234567890" class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-sm text-slate-200 focus:outline-none focus:border-teal-500 transition-all">
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 text-xs font-black py-3.5 px-4 rounded-xl transition-all uppercase tracking-wider font-mono shadow-md">
+                        Daftarkan Kartu Pemilik 🔒
+                    </button>
+                </form>
+            </div>
+
+            <!-- CARD TOKEN UTILITY VIEWER -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <div class="border-b border-slate-800 pb-3 mb-4 flex justify-between items-center">
+                    <h2 class="font-black text-sm text-slate-200 uppercase tracking-wider">💳 Scanner Utama</h2>
+                    <button onclick="pemicuScanNFC('global-uid-scanner')" class="text-[10px] font-mono font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded border border-teal-500/20">Aktifkan Auto-Scan</button>
+                </div>
+                <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">Kartu yang Sedang Terbaca Mesin:</label>
+                <input id="global-uid-scanner" type="text" oninput="muatUlangDataSistem(this.value)" placeholder="Pindai E-KTP Sekarang..." class="w-full p-4 bg-slate-950 border-2 border-dashed border-slate-700 rounded-xl font-mono text-center text-lg font-black tracking-widest text-amber-400 uppercase focus:outline-none focus:border-amber-400">
+            </div>
+        </section>
+
+        <!-- DASHBOARD UTAMA OPERASIONAL (8 KOLOM) -->
+        <section class="lg:col-span-8 space-y-8">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                
+                <!-- TAHAP 1: PENYETORAN SAMPAH DENGAN DYNAMIC PRICING ENGINE -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
+                    <div>
+                        <div class="flex justify-between items-start border-b border-slate-800 pb-3 mb-4">
+                            <div>
+                                <span class="text-[10px] font-mono font-bold tracking-wider text-teal-400 uppercase block">Tahap 1 • Hulu</span>
+                                <h3 class="font-black text-base text-slate-100 uppercase mt-0.5">🚜 Timbangan Multi-Kategori</h3>
+                            </div>
+                            <span class="bg-teal-500/10 text-teal-400 border border-teal-500/20 text-[10px] font-mono font-bold px-2 py-0.5 rounded">App Petugas</span>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-xs text-slate-400 space-y-1">
+                                <div>UID PASIEN/WARGA: <span class="font-bold text-teal-400 active-uid-label">BELUM SCAN</span></div>
+                                <div>KONTAK REGISTER : <span id="hulu-kontak" class="font-bold text-slate-200">-</span></div>
+                            </div>
+
+                            <!-- Dropdown Jenis Sampah Berbasis Manifest Data Riil -->
+                            <div>
+                                <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">Pilih Kategori Sampah:</label>
+                                <select id="hulu-kategori" onchange="kalkulasiLiveEstimasiPoin()" class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-xs text-slate-200 focus:outline-none focus:border-teal-500">
+                                    <!-- Terisi otomatis melalui javascript data engine -->
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">Massa (Kg / Liter):</label>
+                                    <input id="hulu-berat" type="number" step="0.01" oninput="kalkulasiLiveEstimasiPoin()" placeholder="0.00" class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-base font-bold text-teal-400 focus:outline-none focus:border-teal-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">Estimasi Nilai:</label>
+                                    <div class="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-xs text-right">
+                                        <div class="text-emerald-400 font-bold" id="live-est-rupiah">Rp 0</div>
+                                        <div class="text-[10px] text-slate-400" id="live-est-poin">0 Poin</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <button onclick="eksekusiSetorSampah()" class="w-full bg-slate-950 hover:bg-slate-800 text-teal-400 border border-teal-500/30 hover:border-teal-400 text-xs font-black py-3.5 px-4 rounded-xl transition-all uppercase tracking-wider font-mono shadow-md">
+                            Simpan Timbangan & Cetak Poin 💾
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAHAP 3: KLAIM MEDIS (LOKET PUSKESMAS) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
+                    <div>
+                        <div class="flex justify-between items-start border-b border-slate-800 pb-3 mb-4">
+                            <div>
+                                <span class="text-[10px] font-mono font-bold tracking-wider text-red-400 uppercase block">Tahap 3 • Hilir</span>
+                                <h3 class="font-black text-base text-slate-100 uppercase mt-0.5">🏥 Kasir & Loket Faskes</h3>
+                            </div>
+                            <span class="bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-mono font-bold px-2 py-0.5 rounded">Portal Medis</span>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-2 bg-slate-950 border border-slate-800 p-3 rounded-xl font-mono text-xs">
+                                <div class="col-span-2 text-slate-500 font-bold border-b border-slate-800/60 pb-1">PLAFON SALDO SAH:</div>
+                                <div>Poin Dompet:</div>
+                                <div class="text-right font-bold text-slate-200" id="hilir-poin">0 Poin</div>
+                                <div>Konversi Rp:</div>
+                                <div class="text-right font-bold text-emerald-400" id="hilir-rupiah">Rp 0</div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-mono font-bold text-slate-400 uppercase mb-1">Total Biaya Medis Non-BPJS:</label>
+                                <div class="relative rounded-xl shadow-sm">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 font-bold font-mono text-sm">Rp</div>
+                                    <input id="hilir-biaya" type="number" oninput="kalkulasiTarifPuskesmas()" placeholder="0" class="w-full p-3.5 pl-10 bg-slate-950 border border-slate-700 rounded-xl font-mono text-sm font-bold text-red-400 focus:outline-none focus:border-red-500 transition-all">
+                                </div>
+                                <div class="text-[10px] font-mono text-slate-400 mt-2 flex justify-between bg-slate-950 p-2 rounded-lg border border-slate-850">
+                                    <span>Beban Pengurangan Kuota:</span>
+                                    <span class="font-bold text-red-400" id="hilir-beban-poin">0 Poin</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <button onclick="eksekusiPotongPoinMedis()" class="w-full bg-red-600 hover:bg-red-500 text-white text-xs font-black py-3.5 px-4 rounded-xl transition-all uppercase tracking-wider font-mono shadow-md">
+                            Eksekusi Potong Poin Kartu 💳
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- TAHAP 2: INTERFACE MONITORING PWA (WARGA) & LOG NOTIFIKASI OUTBOX -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <div class="border-b border-slate-800 pb-3 mb-4">
+                    <span class="text-[10px] font-mono font-bold tracking-wider text-indigo-400 uppercase block">Tahap 2 • Transparansi</span>
+                    <h2 class="font-black text-sm text-slate-200 uppercase tracking-wider mt-0.5">📱 Outbox Server Gateway & PWA Client Telemetry</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                    <div class="md:col-span-5 bg-slate-950 border border-slate-800 p-4 rounded-xl text-center flex flex-col justify-center items-center">
+                        <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block mb-2">PWA Mobile Live-Cache</span>
+                        <div class="w-full p-3 bg-slate-900 border border-slate-800 rounded-xl font-mono">
+                            <div class="text-[10px] text-slate-400 truncate">UID: <span class="text-teal-400 font-bold active-uid-label">BELUM SCAN</span></div>
+                            <div class="text-2xl font-black text-emerald-400 mt-2" id="pwa-poin">0 <span class="text-xs font-normal text-slate-400">Poin</span></div>
+                            <div class="text-[10px] text-slate-500 border-t border-slate-800 pt-1 mt-1">Setara: <span id="pwa-rupiah" class="text-slate-300 font-bold">Rp 0</span></div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-7 space-y-2">
+                        <span class="text-[10px] font-mono font-bold text-slate-400 uppercase block">Notifikasi Real-Time Broadcast Log:</span>
+                        <div id="gateway-log" class="h-28 overflow-y-auto border border-slate-800 bg-slate-950 p-2.5 rounded-xl font-mono text-[10px] space-y-2 custom-scroll">
+                            <div class="text-slate-600 text-center pt-8 italic">Belum ada aktivitas pengiriman pesan gateway keluar.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AMANAH AUDIT MUTASI TRANSAKSI -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                <div class="p-4 bg-slate-900 border-b border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                    <div>
+                        <h3 class="font-black text-xs font-mono tracking-wider text-slate-200 uppercase">🔒 AUDIT LEDGER LOG (DATABASE INDEXEDDB)</h3>
+                    </div>
+                    <button onclick="clearLedgerDatabase()" class="text-[9px] font-mono font-bold bg-red-500/10 hover:bg-red-500/20 text-red-400 px-2 py-1 border border-red-500/20 rounded transition-all">Kosongkan Database</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs font-mono">
+                        <thead>
+                            <tr class="bg-slate-950 text-slate-400 font-bold uppercase border-b border-slate-800">
+                                <th class="p-3">Waktu</th>
+                                <th class="p-3">ID Transaksi</th>
+                                <th class="p-3">Card UID Token</th>
+                                <th class="p-3">Kategori / Mutasi</th>
+                                <th class="p-3">Nilai (Poin)</th>
+                                <th class="p-3">Ekuivalen Rupiah</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledger-body" class="divide-y divide-slate-850 bg-slate-950/20"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        let dbInstance = null;
+        let activeScannedUID = "";
+
+        // RASIO ATURAN UTAMA KONVERSI AKUNTANSI
+        const RUPIAH_PER_POIN = 100; // Rp100 = 1 Poin, atau 1 Poin = Rp100
+
+        // DATABASE HARGA REAL-TIME (Diambil nilai rata-rata/tengah yang paling adil dari batas atas & bawah Anda)
+        const MASTER_PRICING_MANIFEST = {
+            "plastic_pet":         { nama: "Botol Plastik PET Bening (Bersih)", harga: 3000 },
+            "plastic_glass":       { nama: "Gelas Plastik Air Mineral (Bersih)", harga: 4000 },
+            "plastic_mixed":       { nama: "Emberan / Plastik Warna Campur", harga: 1325 },
+            "plastic_refill":      { nama: "Plastik Kantong / Refill Sabun", harga: 900 },
+            "paper_cardboard":     { nama: "Kardus Bekas", harga: 1100 },
+            "paper_hvs":           { nama: "Kertas Putih / HVS / Arsip", harga: 1150 },
+            "paper_book":          { nama: "Buku Cetak / Koran / Duplek", harga: 700 },
+            "metal_iron":          { nama: "Besi Tua / Besi Keropos", harga: 2750 },
+            "metal_aluminum":      { nama: "Aluminium (Kaleng / Alma)", harga: 9500 },
+            "metal_copper":        { nama: "Tembaga / Kuningan Super", harga: 55000 },
+            "liquid_oil":          { nama: "Minyak Jelantah (per Liter)", harga: 5750 },
+            "glass_bottle":        { nama: "Botol Kaca / Gelas Utuh", harga: 750 }
+        };
+
+        // 1. DATABASE COMPUTING INITIALIZATION (INDEXEDDB NATIVE)
+        function inisialisasiDatabaseSAMPATI() {
+            const request = indexedDB.open("SAMPATI_PRICING_DB", 1);
+
+            request.onupgradeneeded = function(e) {
+                let db = e.target.result;
+                if(!db.objectStoreNames.contains("warga")) db.createObjectStore("warga", { keyPath: "uid" });
+                if(!db.objectStoreNames.contains("ledger")) db.createObjectStore("ledger", { keyPath: "tx_id" });
+            };
+
+            request.onsuccess = function(e) {
+                dbInstance = e.target.result;
+                showToast("Sistem Database Multi-Kategori Terkoneksi!", "success");
+                pemuatanAwalMasterDataWarga();
+                muatTabelLedgerKeLayar();
+                membangunDropdownKategori();
+            };
+        }
+
+        function pemuatanAwalMasterDataWarga() {
+            const tx = dbInstance.transaction("warga", "readwrite");
+            const store = tx.objectStore("warga");
+            store.count().onsuccess = function(e) {
+                if(e.target.result === 0) {
+                    const masterWarga = [
+                        { uid: "1A2B3C4D", kontak: "081234567890", poin: 2500 },
+                        { uid: "5E6F7G8H", kontak: "085765432111", poin: 5000 }
+                    ];
+                    masterWarga.forEach(w => store.put(w));
+                }
+            };
+        }
+
+        // 2. RENDERING DROPDOWN KATEGORI SAMPAH SECARA OTOMATIS
+        function membangunDropdownKategori() {
+            const selectEl = document.getElementById("hulu-kategori");
+            selectEl.innerHTML = "";
+            for (const key in MASTER_PRICING_MANIFEST) {
+                let item = MASTER_PRICING_MANIFEST[key];
+                let option = document.createElement("option");
+                option.value = key;
+                option.innerText = `${item.nama} (Rp${item.harga.toLocaleString('id-ID')}/kg)`;
+                selectEl.appendChild(option);
+            }
+        }
+
+        // 3. LIVE MATHEMATICAL CALCULATION ON INPUT
+        function kalkulasiLiveEstimasiPoin() {
+            let kategoriKey = document.getElementById("hulu-kategori").value;
+            let berat = parseFloat(document.getElementById("hulu-berat").value);
+            
+            if(isNaN(berat) || berat <= 0) {
+                document.getElementById("live-est-rupiah").innerText = "Rp 0";
+                document.getElementById("live-est-poin").innerText = "0 Poin";
+                return { rupiah: 0, poin: 0 };
+            }
+
+            let hargaPerUnit = MASTER_PRICING_MANIFEST[kategoriKey].harga;
+            let totalRupiah = Math.round(berat * hargaPerUnit);
+            
+            // FORMULA UTAMA KONVERSI POIN ($Rp100 = 1 Poin$)
+            let totalPoin = Math.floor(totalRupiah / RUPIAH_PER_POIN);
+
+            document.getElementById("live-est-rupiah").innerText = `Rp ${totalRupiah.toLocaleString('id-ID')}`;
+            document.getElementById("live-est-poin").innerText = `${totalPoin.toLocaleString('id-ID')} Poin`;
+
+            return { rupiah: totalRupiah, poin: totalPoin };
+        }
+
+        // 4. WEB NFC API DEVICE ACCESS
+        async function pemicuScanNFC(targetIdTarget) {
+            if (!('NDEFReader' in window)) {
+                showToast("Browser tidak mendukung Web NFC. Gunakan Android Chrome atau ketik manual.", "error");
+                return;
+            }
+            try {
+                const ndef = new NDEFReader();
+                await ndef.scan();
+                document.getElementById("nfc-hardware-status").innerText = "NFC: MENCARI KARTU... 👋";
+                ndef.onreading = event => {
+                    const serialNumber = event.serialNumber.replace(/:/g, "").toUpperCase();
+                    document.getElementById(targetIdTarget).value = serialNumber;
+                    if(targetIdTarget === 'global-uid-scanner') muatUlangDataSistem(serialNumber);
+                    showToast(`NFC Terbaca: ${serialNumber}`, "success");
+                };
+            } catch (error) {
+                showToast("Hardware NFC Error/Mati.", "error");
+            }
+        }
+
+        // 5. DATA SYNC CONTROLLER
+        function muatUlangDataSistem(uidValue) {
+            let cleanUID = uidValue.trim().toUpperCase();
+            if(!cleanUID) return;
+            activeScannedUID = cleanUID;
+
+            const tx = dbInstance.transaction("warga", "readonly");
+            const query = tx.objectStore("warga").get(cleanUID);
+
+            query.onsuccess = function(e) {
+                const data = e.target.result;
+                document.querySelectorAll('.active-uid-label').forEach(el => el.innerText = cleanUID);
+
+                if(data) {
+                    document.getElementById("hulu-kontak").innerText = data.kontak;
+                    document.getElementById("hilir-poin").innerText = `${data.poin.toLocaleString('id-ID')} Poin`;
+                    document.getElementById("hilir-rupiah").innerText = `Rp ${(data.poin * RUPIAH_PER_POIN).toLocaleString('id-ID')}`;
+                    document.getElementById("pwa-poin").innerHTML = `${data.poin.toLocaleString('id-ID')} <span class="text-xs font-normal text-slate-400">Poin</span>`;
+                    document.getElementById("pwa-rupiah").innerText = `Rp ${(data.poin * RUPIAH_PER_POIN).toLocaleString('id-ID')}`;
+                } else {
+                    document.getElementById("hulu-kontak").innerText = "BELUM TERDAFTAR";
+                    document.getElementById("hilir-poin").innerText = "0 Poin";
+                    document.getElementById("hilir-rupiah").innerText = "Rp 0";
+                    document.getElementById("pwa-poin").innerHTML = `0 Poin`;
+                    document.getElementById("pwa-rupiah").innerText = "Rp 0";
+                }
+                kalkulasiTarifPuskesmas();
+            };
+        }
+
+        // 6. SAVE RECORD PROCESSOR (HULU)
+        function eksekusiSetorSampah() {
+            let kalkulasi = kalkulasiLiveEstimasiPoin();
+            let kategoriKey = document.getElementById("hulu-kategori").value;
+            let berat = parseFloat(document.getElementById("hulu-berat").value);
+
+            if(!activeScannedUID || kalkulasi.poin <= 0) {
+                showToast("Pindai kartu warga dan isi berat valid!", "error");
+                return;
+            }
+
+            const tx = dbInstance.transaction(["warga", "ledger"], "readwrite");
+            const wargaStore = tx.objectStore("warga");
+            const ledgerStore = tx.objectStore("ledger");
+
+            wargaStore.get(activeScannedUID).onsuccess = function(e) {
+                let dataWarga = e.target.result;
+                if(!dataWarga) { showToast("Kartu ini belum terdaftar!", "error"); return; }
+
+                dataWarga.poin += kalkulasi.poin;
+                wargaStore.put(dataWarga);
+
+                let txID = "TX-HULU-" + Date.now();
+                ledgerStore.put({
+                    tx_id: txID,
+                    timestamp: new Date().toLocaleTimeString('id-ID'),
+                    uid: activeScannedUID,
+                    jenis: `KREDIT (${MASTER_PRICING_MANIFEST[kategoriKey].nama})`,
+                    poin: kalkulasi.poin,
+                    rupiah: `+ Rp ${kalkulasi.rupiah.toLocaleString('id-ID')}`
+                });
+
+                tx.oncomplete = function() {
+                    showToast(`Sukses Kredit +${kalkulasi.poin} Poin!`, "success");
+                    triggerNotifikasiGatewayOutbox(dataWarga.kontak, `KREDIT: +${kalkulasi.poin} Poin dari hasil setoran ${berat} kg ${MASTER_PRICING_MANIFEST[kategoriKey].nama}.`);
+                    document.getElementById("hulu-berat").value = "";
+                    muatUlangDataSistem(activeScannedUID);
+                    muatTabelLedgerKeLayar();
+                };
+            };
+        }
+
+        // 7. KASIR PUSKESMAS DEBET ENGINE (HILIR)
+        function kalkulasiTarifPuskesmas() {
+            let rupiah = parseFloat(document.getElementById("hilir-biaya").value);
+            if(isNaN(rupiah) || rupiah <= 0) {
+                document.getElementById("hilir-beban-poin").innerText = "0";
+                return;
+            }
+            let butuhPoin = Math.ceil(rupiah / RUPIAH_PER_POIN);
+            document.getElementById("hilir-beban-poin").innerText = butuhPoin.toLocaleString('id-ID');
+        }
+
+        function eksekusiPotongPoinMedis() {
+            let rupiah = parseFloat(document.getElementById("hilir-biaya").value);
+            let butuhPoin = Math.ceil(rupiah / RUPIAH_PER_POIN);
+
+            if(!activeScannedUID || isNaN(rupiah) || rupiah <= 0) {
+                showToast("Masukkan nominal biaya medis!", "error");
+                return;
+            }
+
+            const tx = dbInstance.transaction(["warga", "ledger"], "readwrite");
+            const wargaStore = tx.objectStore("warga");
+            const ledgerStore = tx.objectStore("ledger");
+
+            wargaStore.get(activeScannedUID).onsuccess = function(e) {
+                let dataWarga = e.target.result;
+                if(!dataWarga) { showToast("Data Pasien tidak ditemukan!", "error"); return; }
+                if(dataWarga.poin < butuhPoin) { showToast("Poin Warga Tidak Mencukupi!", "error"); return; }
+
+                dataWarga.poin -= butuhPoin;
+                wargaStore.put(dataWarga);
+
+                let txID = "TX-HILIR-" + Date.now();
+                ledgerStore.put({
+                    tx_id: txID,
+                    timestamp: new Date().toLocaleTimeString('id-ID'),
+                    uid: activeScannedUID,
+                    jenis: "DEBET (Klaim Medis)",
+                    poin: butuhPoin,
+                    rupiah: `- Rp ${rupiah.toLocaleString('id-ID')}`
+                });
+
+                tx.oncomplete = function() {
+                    showToast("Klaim Potong Poin Berhasil!", "success");
+                    triggerNotifikasiGatewayOutbox(dataWarga.kontak, `DEBET: -${butuhPoin} Poin digunakan untuk pembayaran biaya pengobatan di Faskes.`);
+                    document.getElementById("hilir-biaya").value = "";
+                    muatUlangDataSistem(activeScannedUID);
+                    muatTabelLedgerKeLayar();
+                };
+            };
+        }
+
+        // 8. SERVICE PROVIDER OUTBOX CORE & SYSTEM LEDGER SCREEN VIEW
+        function triggerNotifikasiGatewayOutbox(kontak, teksPesan) {
+            const container = document.getElementById("gateway-log");
+            if(container.querySelector('.italic')) container.innerHTML = '';
+            
+            dbInstance.transaction("warga", "readonly").objectStore("warga").get(activeScannedUID).onsuccess = function(e) {
+                let currentPoin = e.target.result.poin;
+                container.innerHTML = `
+                    <div class="p-2 bg-slate-950 border border-slate-800 rounded-lg text-[9px]">
+                        <div class="text-slate-500 flex justify-between font-bold"><span>📡 CLOUD TWILIO & WA API</span><span>${new Date().toLocaleTimeString('id-ID')}</span></div>
+                        <div class="text-emerald-400 mt-1">SAMPATI Msg to ${kontak}: ${teksPesan} Sisa Saldo: ${currentPoin.toLocaleString('id-ID')} Poin (Rp ${(currentPoin*RUPIAH_PER_POIN).toLocaleString('id-ID')}).</div>
+                    </div>
+                ` + container.innerHTML;
+            };
+        }
+
+        function muatTabelLedgerKeLayar() {
+            const tableBody = document.getElementById("ledger-body");
+            tableBody.innerHTML = "";
+            const store = dbInstance.transaction("ledger", "readonly").objectStore("ledger");
+            
+            store.openCursor().onsuccess = function(e) {
+                let cursor = e.target.result;
+                if(cursor) {
+                    let item = cursor.value;
+                    let warnaPoin = item.jenis.includes('KREDIT') ? 'text-teal-400' : 'text-red-400';
+                    let signPoin = item.jenis.includes('KREDIT') ? `+${item.poin}` : `-${item.poin}`;
+                    tableBody.innerHTML = `
+                        <tr class="border-b border-slate-900 hover:bg-slate-900/30">
+                            <td class="p-3 text-slate-500 text-[10px]">${item.timestamp}</td>
+                            <td class="p-3 font-bold text-slate-400">${item.tx_id}</td>
+                            <td class="p-3 text-slate-300">${item.uid}</td>
+                            <td class="p-3 font-semibold text-slate-200">${item.jenis}</td>
+                            <td class="p-3 font-bold ${warnaPoin}">${signPoin}</td>
+                            <td class="p-3 font-medium text-slate-400">${item.rupiah}</td>
+                        </tr>
+                    ` + tableBody.innerHTML;
+                    cursor.continue();
+                }
+            };
+        }
+
+        function clearLedgerDatabase() {
+            if(confirm("Hapus seluruh database permanen?")) {
+                const tx = dbInstance.transaction(["warga", "ledger"], "readwrite");
+                tx.objectStore("warga").clear(); tx.objectStore("ledger").clear();
+                tx.oncomplete = () => location.reload();
+            }
+        }
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById("global-toast");
+            toast.className = `fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl font-mono text-xs font-bold shadow-2xl transition-all duration-300 ${type === "success" ? "bg-emerald-500 text-slate-950" : "bg-red-600 text-white"}`;
+            toast.innerText = message;
+            setTimeout(() => { toast.classList.add('translate-x-full'); }, 4000);
+            toast.classList.remove('translate-x-full');
+        }
+
+        window.onload = function() {
+            inisialisasiDatabaseSAMPATI();
+            setTimeout(() => {
+                document.getElementById("global-uid-scanner").value = "1A2B3C4D";
+                muatUlangDataSistem("1A2B3C4D");
+            }, 500);
+        };
+    </script>
+</body>
+</html>
